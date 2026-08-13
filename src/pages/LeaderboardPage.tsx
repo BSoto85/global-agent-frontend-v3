@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { useUserProfile } from "@/context/UserProfileContext";
+import { statsApi } from "@/api/stats";
+import type { LeaderboardEntry } from "@/types";
+
+export default function LeaderboardPage() {
+  const { user } = useAuth();
+  const { userProfile } = useUserProfile();
+  const [usersXP, setUsersXP] = useState<LeaderboardEntry[]>([]);
+  const [xpToBeatNext, setXpToBeatNext] = useState(0);
+  const [nextUser, setNextUser] = useState("");
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    statsApi.getLeaderboard().then((data) => {
+      const sorted = [...data].sort((a, b) => b.xp - a.xp);
+      setUsersXP(sorted);
+
+      if (userProfile) {
+        const idx = sorted.findIndex((u) => u.userId === userProfile.id);
+        if (idx > 0) {
+          setXpToBeatNext(sorted[idx - 1].xp - sorted[idx].xp);
+          setNextUser(sorted[idx - 1].firstName);
+        }
+      }
+    });
+  }, [userProfile]);
+
+  function handleClick() {
+    userProfile ? navigate("/countries") : navigate("/login");
+  }
+
+  function medalForIndex(i: number) {
+    if (i === 0) return "\uD83E\uDD47";
+    if (i === 1) return "\uD83E\uDD48";
+    if (i === 2) return "\uD83E\uDD49";
+    return String(i + 1);
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto py-8 px-4">
+      <h1 className="text-3xl font-marcellus text-gold text-center mb-6">
+        LEADERBOARD
+      </h1>
+
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-teal/30 text-navy font-marcellus">
+              <th className="py-2 text-left">Rank</th>
+              <th className="py-2 text-left">Name</th>
+              <th className="py-2 text-right">XP</th>
+            </tr>
+          </thead>
+          <tbody>
+            {usersXP.map((entry, i) => (
+              <tr
+                key={entry.userId}
+                className={`border-b border-teal/20 ${
+                  userProfile && entry.userId === userProfile.id ? "bg-gold/30 text-navy font-bold" : "text-navy"
+                }`}
+              >
+                <td className="py-3 text-2xl">{medalForIndex(i)}</td>
+                <td className="py-3 font-marcellus">
+                  {entry.firstName} {entry.lastName ? entry.lastName[0] + "." : ""}
+                </td>
+                <td className="py-3 text-right font-courier">{entry.xp}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="text-center mt-6 space-y-4">
+        {userProfile && nextUser === "" ? (
+          <p className="text-navy">
+            You're <span className="text-white font-bold">#1!</span> Let's keep it that way!
+          </p>
+        ) : userProfile && nextUser ? (
+          <p className="text-navy">
+            <span className="text-white font-bold">{userProfile.firstName}</span>, you are only{" "}
+            <span className="text-white font-bold">{xpToBeatNext + 25}</span> XP away from beating{" "}
+            <span className="text-white font-bold">{nextUser}</span>!
+          </p>
+        ) : (
+          <p className="text-navy">Let's solve some cases!</p>
+        )}
+        <button
+          onClick={handleClick}
+          className="bg-gold text-navy font-bold py-2 px-6 rounded-lg hover:bg-gold/80 transition-colors font-marcellus"
+        >
+          OPEN NEW INVESTIGATION
+        </button>
+      </div>
+    </div>
+  );
+}
