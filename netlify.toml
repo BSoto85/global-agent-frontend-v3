@@ -1,0 +1,8 @@
+[build]
+  command = "npx vite build"
+  publish = "_static"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
