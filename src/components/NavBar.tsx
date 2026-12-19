@@ -1,14 +1,23 @@
 import { useRef, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUser, faBars, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faUser, faBars, faXmark, faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/context/AuthContext";
+import { auth } from "@/config/firebase";
 import globalAgentLogo from "@/assets/globalAgentTransparent.png";
 
 export default function NavBar() {
   const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await auth.signOut();
+    localStorage.removeItem("token");
+    setSidebarOpen(false);
+    navigate("/");
+  }
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -20,7 +29,6 @@ export default function NavBar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const profilePath = user ? `/profile/${user.uid}` : "/login";
   const investigatePath = user ? "/countries" : "/login";
 
   return (
@@ -44,9 +52,20 @@ export default function NavBar() {
             <Link to="/about" className="text-teal-light hover:text-gold transition-colors font-marcellus">
               About Us
             </Link>
-            <Link to={profilePath}>
-              <FontAwesomeIcon icon={faUser} size="lg" className="text-teal-light hover:text-gold" />
-            </Link>
+            {user ? (
+              <div className="flex items-center gap-4">
+                <Link to={`/profile/${user.uid}`} title="Profile">
+                  <FontAwesomeIcon icon={faUser} size="lg" className="text-gold hover:text-teal-light transition-colors" />
+                </Link>
+                <button onClick={handleLogout} title="Sign out" className="text-teal-light hover:text-gold transition-colors">
+                  <FontAwesomeIcon icon={faRightFromBracket} size="lg" />
+                </button>
+              </div>
+            ) : (
+              <Link to="/login" className="text-gold hover:text-teal-light transition-colors font-marcellus">
+                Log in
+              </Link>
+            )}
           </section>
 
           <section className="mobile:hidden">
@@ -90,11 +109,26 @@ export default function NavBar() {
               About Us
             </Link>
           </li>
-          <li>
-            <Link to={profilePath} className="text-teal-light hover:text-gold text-lg font-marcellus" onClick={() => setSidebarOpen(false)}>
-              Profile
-            </Link>
-          </li>
+          {user ? (
+            <>
+              <li>
+                <Link to={`/profile/${user.uid}`} className="text-gold text-lg font-marcellus" onClick={() => setSidebarOpen(false)}>
+                  Profile
+                </Link>
+              </li>
+              <li>
+                <button onClick={handleLogout} className="text-teal-light hover:text-gold text-lg font-marcellus">
+                  Sign out
+                </button>
+              </li>
+            </>
+          ) : (
+            <li>
+              <Link to="/login" className="text-gold text-lg font-marcellus" onClick={() => setSidebarOpen(false)}>
+                Log in
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
 
