@@ -41,7 +41,9 @@ export default function QuestionsPage() {
           return;
         }
 
-        const shuffled = data.map((q) => ({
+        // The quiz is designed as four questions; cap defensively so legacy
+        // duplicate rows can never stretch it longer.
+        const shuffled = data.slice(0, 4).map((q) => ({
           ...q,
           answers: shuffleAnswers([
             q.correctAnswer,

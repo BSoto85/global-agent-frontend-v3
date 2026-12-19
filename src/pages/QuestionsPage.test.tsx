@@ -155,6 +155,30 @@ describe("QuestionsPage", () => {
     expect(profileApi.getByUid).not.toHaveBeenCalled();
   });
 
+  it("caps the quiz at four questions even when the API returns more", async () => {
+    currentProfile = makeProfile("1996-01-01");
+    vi.mocked(questionsApi.getOlderByArticleId).mockResolvedValue([
+      q1, q2, q1, q2, q1, q2, q1, q2,
+    ]);
+    renderPage({ countryId: "1", caseFileId: "5" });
+
+    expect(await screen.findByText("Q1?")).toBeInTheDocument();
+
+    clickAnswer("A1");
+    submitForm();
+    clickAnswer("A2");
+    submitForm();
+    clickAnswer("A1");
+    submitForm();
+    clickAnswer("A2");
+    submitForm();
+
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "/countries/1/case_files/5/questions/results",
+      { state: { score: 4, totalQuestions: 4 } },
+    );
+  });
+
   it("serves older questions to adult users and walks through the quiz", async () => {
     currentProfile = makeProfile("1996-01-01");
     renderPage({ countryId: "1", caseFileId: "5" });
