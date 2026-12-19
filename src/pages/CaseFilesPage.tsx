@@ -59,7 +59,10 @@ export default function CaseFilesPage() {
               to={`/countries/${countryId}/case_files/${cf.id}`}
               className="bg-navy/80 rounded-xl p-4 border border-teal/30 hover:border-gold transition-all hover:scale-[1.02]"
             >
-              <p className="text-gold text-sm font-courier mb-2">Case #{cf.articleId}</p>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-gold text-sm font-courier">Case #{cf.articleId}</p>
+                <p className="text-teal-light text-xs font-courier">{cf.publishDate}</p>
+              </div>
               <img src={imageUrl} alt={cf.articleTitle} className="w-full h-32 object-cover rounded-lg mb-2" />
               <h2 className="text-white font-marcellus text-sm">
                 {cf.articleTitle.length > 75

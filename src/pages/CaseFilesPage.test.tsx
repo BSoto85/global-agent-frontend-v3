@@ -60,6 +60,16 @@ describe("CaseFilesPage", () => {
     });
   });
 
+  it("shows each case's publish date", async () => {
+    vi.mocked(caseFilesApi.getByCountry).mockResolvedValue([
+      makeCaseFile({ id: 10, publishDate: "2026-12-19" }),
+    ]);
+
+    renderPage("1");
+
+    expect(await screen.findByText("2026-12-19")).toBeInTheDocument();
+  });
+
   it("renders the country header, flag, and case file links with truncated titles", async () => {
     const longTitle = "This is a really long headline ".repeat(5); // > 75 chars
     vi.mocked(caseFilesApi.getByCountry).mockResolvedValue([
