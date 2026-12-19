@@ -149,4 +149,23 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByText(/XP away/)).not.toBeInTheDocument();
     expect(rowFor(1)).toHaveClass("bg-gold/30");
   });
+
+  it("shows a join message when the signed-in user is not on the board", async () => {
+    vi.mocked(useUserProfile).mockReturnValue({
+      userProfile: makeProfile(99),
+      userStats: null,
+      setUserProfile: vi.fn(),
+      setUserStats: vi.fn(),
+    });
+
+    renderPage();
+
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(5));
+
+    expect(
+      screen.getByText(/not on the leaderboard yet/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("#1!")).not.toBeInTheDocument();
+    expect(screen.queryByText(/XP away/)).not.toBeInTheDocument();
+  });
 });

@@ -9,24 +9,19 @@ export default function LeaderboardPage() {
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
   const [usersXP, setUsersXP] = useState<LeaderboardEntry[]>([]);
-  const [xpToBeatNext, setXpToBeatNext] = useState(0);
-  const [nextUser, setNextUser] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
     statsApi.getLeaderboard().then((data) => {
-      const sorted = [...data].sort((a, b) => b.xp - a.xp);
-      setUsersXP(sorted);
-
-      if (userProfile) {
-        const idx = sorted.findIndex((u) => u.userId === userProfile.id);
-        if (idx > 0) {
-          setXpToBeatNext(sorted[idx - 1].xp - sorted[idx].xp);
-          setNextUser(sorted[idx - 1].firstName);
-        }
-      }
+      setUsersXP([...data].sort((a, b) => b.xp - a.xp));
     });
-  }, [userProfile]);
+  }, []);
+
+  const myIndex = userProfile
+    ? usersXP.findIndex((u) => u.userId === userProfile.id)
+    : -1;
+  const nextEntry = myIndex > 0 ? usersXP[myIndex - 1] : null;
+  const xpToBeatNext = nextEntry ? nextEntry.xp - usersXP[myIndex].xp : 0;
 
   function handleClick() {
     userProfile ? navigate("/countries") : navigate("/login");
@@ -74,15 +69,19 @@ export default function LeaderboardPage() {
       </div>
 
       <div className="text-center mt-6 space-y-4">
-        {userProfile && nextUser === "" ? (
+        {userProfile && myIndex === 0 ? (
           <p className="text-navy">
             You're <span className="text-white font-bold">#1!</span> Let's keep it that way!
           </p>
-        ) : userProfile && nextUser ? (
+        ) : userProfile && myIndex > 0 ? (
           <p className="text-navy">
             <span className="text-white font-bold">{userProfile.firstName}</span>, you are only{" "}
             <span className="text-white font-bold">{xpToBeatNext + 25}</span> XP away from beating{" "}
-            <span className="text-white font-bold">{nextUser}</span>!
+            <span className="text-white font-bold">{nextEntry?.firstName}</span>!
+          </p>
+        ) : userProfile ? (
+          <p className="text-navy">
+            You're not on the leaderboard yet — solve a case to join the ranks!
           </p>
         ) : (
           <p className="text-navy">Let's solve some cases!</p>

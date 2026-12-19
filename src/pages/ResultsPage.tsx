@@ -101,7 +101,7 @@ export default function ResultsPage() {
               ))}
             </div>
             <p className="text-teal-light">Great detective work!</p>
-            <p className="text-gold font-bold">Bonus XP: 25</p>
+            <p className="text-gold font-bold">Bonus XP: {calculateXPEarned() - score * 25}</p>
           </>
         )}
 
