@@ -4,3 +4,4 @@ _static
 .env.local
 *.local
 dist
+coverage
