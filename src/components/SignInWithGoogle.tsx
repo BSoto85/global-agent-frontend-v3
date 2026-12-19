@@ -17,12 +17,18 @@ export default function SignInWithGoogle() {
       try {
         await authApi.getUserByUid(user.uid, token);
       } catch {
-        await authApi.register({
-          uid: user.uid,
-          email: user.email || "",
-          firstName: user.displayName?.split(" ")[0],
-          lastName: user.displayName?.split(" ")[1],
-        });
+        try {
+          await authApi.register({
+            uid: user.uid,
+            email: user.email || "",
+            firstName: user.displayName?.split(" ")[0],
+            lastName: user.displayName?.split(" ")[1],
+          });
+        } catch {
+          // Lost a concurrent registration race (the auth context heals the
+          // same session at the same time); the winner's row is enough.
+          await authApi.getUserByUid(user.uid, token);
+        }
       }
 
       navigate(`/profile/${user.uid}`);

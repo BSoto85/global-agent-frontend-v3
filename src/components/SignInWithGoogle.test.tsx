@@ -121,6 +121,30 @@ describe("SignInWithGoogle", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/profile/g-3");
   });
 
+  it("recovers when losing a concurrent registration race", async () => {
+    vi.mocked(signInWithPopup).mockResolvedValue({
+      user: {
+        uid: "g-4",
+        email: "grace@hopper.net",
+        displayName: "Grace Hopper",
+        getIdToken: vi.fn().mockResolvedValue("google-token-4"),
+      },
+    } as never);
+    vi.mocked(authApi.getUserByUid)
+      .mockRejectedValueOnce(new Error("not found"))
+      .mockResolvedValue({} as never);
+    vi.mocked(authApi.register).mockRejectedValue(new Error("duplicate uid"));
+
+    renderButton();
+    clickGoogleButton();
+
+    await waitFor(() =>
+      expect(authApi.getUserByUid).toHaveBeenCalledTimes(2),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith("/profile/g-4");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("clears the token and toasts when the popup sign-in fails", async () => {
     localStorage.setItem("token", "stale-token");
     vi.mocked(signInWithPopup).mockRejectedValue(new Error("popup blocked"));
