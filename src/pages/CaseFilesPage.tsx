@@ -5,14 +5,13 @@ import { caseFilesApi } from "@/api/caseFiles";
 import type { CaseFile } from "@/types";
 
 const backgroundImageMap: Record<string, string> = {
-  "1": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
-  "2": 'url("https://res.cloudinary.com/dhexjuuzd/image/upload/v1722797241/HD-wallpaper-mexican-flag-silk-flag-of-mexico-flags-mexico-flag_or0zkq.jpg")',
-  "3": 'url("https://res.cloudinary.com/dhexjuuzd/image/upload/v1722797732/HD-wallpaper-flag-of-germany-german-flag-german-flag-germany_nael9v.jpg")',
-  "4": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
-  "5": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
-  "6": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
-  "7": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
+  Canada: 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
+  Mexico: 'url("https://res.cloudinary.com/dhexjuuzd/image/upload/v1722797241/HD-wallpaper-mexican-flag-silk-flag-of-mexico-flags-mexico-flag_or0zkq.jpg")',
+  Germany: 'url("https://res.cloudinary.com/dhexjuuzd/image/upload/v1722797732/HD-wallpaper-flag-of-germany-german-flag-german-flag-germany_nael9v.jpg")',
 };
+
+const GENERIC_BACKGROUND =
+  'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")';
 
 export default function CaseFilesPage() {
   const { countryId } = useParams<{ countryId: string }>();
@@ -32,12 +31,16 @@ export default function CaseFilesPage() {
 
   if (error) return <div className="text-red-400 text-center py-12">Error: {error}</div>;
 
-  const imageUrl = "https://res.cloudinary.com/dhexjuuzd/image/upload/v1720022191/images_8_nwnyck.jpg";
+  const background = country
+    ? backgroundImageMap[country.name] || GENERIC_BACKGROUND
+    : "none";
+  const imageUrl =
+    "https://res.cloudinary.com/dhexjuuzd/image/upload/v1720022191/images_8_nwnyck.jpg";
 
   return (
     <div
       className="min-h-screen bg-cover bg-center"
-      style={{ backgroundImage: backgroundImageMap[countryId || ""] || "none" }}
+      style={{ backgroundImage: background }}
     >
       <div className="max-w-4xl mx-auto py-8 px-4">
         <div className="flex items-center gap-4 mb-6">

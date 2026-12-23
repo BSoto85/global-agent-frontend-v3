@@ -41,20 +41,20 @@ function renderPage(countryId: string | undefined) {
   );
 }
 
-const ukCountry = {
+const canadaCountry = {
   id: 1,
-  flag: "https://flag.example/uk.png",
-  countryCode: "GB",
-  name: "United Kingdom",
+  flag: "https://flag.example/ca.png",
+  countryCode: "CA",
+  name: "Canada",
   languageCode: "en",
-  silhouette: "https://img.example/uk.png",
+  silhouette: "https://img.example/ca.png",
 };
 
 describe("CaseFilesPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useApp).mockReturnValue({
-      countries: [ukCountry],
+      countries: [canadaCountry],
       isHelpModalOpen: false,
       toggleHelpModal: vi.fn(),
     });
@@ -80,12 +80,12 @@ describe("CaseFilesPage", () => {
     renderPage("1");
 
     expect(
-      await screen.findByRole("heading", { name: "Case Files: United Kingdom" }),
+      await screen.findByRole("heading", { name: "Case Files: Canada" }),
     ).toBeInTheDocument();
-    expect(screen.getByAltText("United Kingdom flag")).toBeInTheDocument();
+    expect(screen.getByAltText("Canada flag")).toBeInTheDocument();
 
     const container = screen
-      .getByRole("heading", { name: "Case Files: United Kingdom" })
+      .getByRole("heading", { name: "Case Files: Canada" })
       .closest(".min-h-screen")!;
     expect(container.getAttribute("style")).toContain("bhs4wnqt42myqxsl1tui");
 
@@ -97,6 +97,24 @@ describe("CaseFilesPage", () => {
     expect(links[1]).toHaveAttribute("href", "/countries/1/case_files/11");
     expect(screen.getByText("Case #101")).toBeInTheDocument();
     expect(screen.getByText("Case #102")).toBeInTheDocument();
+  });
+
+  it("applies a generic background to a newly added country", async () => {
+    vi.mocked(useApp).mockReturnValue({
+      countries: [canadaCountry, { ...canadaCountry, id: 8, name: "France" }],
+      isHelpModalOpen: false,
+      toggleHelpModal: vi.fn(),
+    });
+    vi.mocked(caseFilesApi.getByCountry).mockResolvedValue([]);
+
+    renderPage("8");
+
+    const heading = await screen.findByRole("heading", {
+      name: "Case Files: France",
+    });
+    expect(
+      heading.closest(".min-h-screen")!.style.backgroundImage,
+    ).not.toBe("none");
   });
 
   it("shows an error message when the fetch fails", async () => {
