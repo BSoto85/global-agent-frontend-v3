@@ -8,6 +8,10 @@ const backgroundImageMap: Record<string, string> = {
   "1": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
   "2": 'url("https://res.cloudinary.com/dhexjuuzd/image/upload/v1722797241/HD-wallpaper-mexican-flag-silk-flag-of-mexico-flags-mexico-flag_or0zkq.jpg")',
   "3": 'url("https://res.cloudinary.com/dhexjuuzd/image/upload/v1722797732/HD-wallpaper-flag-of-germany-german-flag-german-flag-germany_nael9v.jpg")',
+  "4": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
+  "5": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
+  "6": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
+  "7": 'url("https://res.cloudinary.com/dnqfg86zq/image/upload/v1723474354/bhs4wnqt42myqxsl1tui.jpg")',
 };
 
 export default function CaseFilesPage() {
