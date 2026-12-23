@@ -12,6 +12,7 @@ vi.mock("@/context/UserProfileContext", () => ({ useUserProfile: vi.fn() }));
 vi.mock("@/api/stats", () => ({
   statsApi: {
     getLeaderboard: vi.fn(),
+    getWeeklyLeaderboard: vi.fn(),
     getByUserId: vi.fn(),
     update: vi.fn(),
   },
@@ -76,6 +77,7 @@ describe("LeaderboardPage", () => {
       setUserStats: vi.fn(),
     });
     vi.mocked(statsApi.getLeaderboard).mockResolvedValue(entries);
+    vi.mocked(statsApi.getWeeklyLeaderboard).mockResolvedValue(entries);
   });
 
   it("renders medals, ranks, and names for every entry without a profile", async () => {
@@ -167,5 +169,25 @@ describe("LeaderboardPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("#1!")).not.toBeInTheDocument();
     expect(screen.queryByText(/XP away/)).not.toBeInTheDocument();
+  });
+
+  it("defaults to the weekly board and can switch to all time", async () => {
+    renderPage();
+
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(5));
+    expect(statsApi.getWeeklyLeaderboard).toHaveBeenCalled();
+    expect(statsApi.getLeaderboard).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "All Time" }));
+    await waitFor(() => expect(statsApi.getLeaderboard).toHaveBeenCalled());
+
+    const weeklyCallsBefore = vi.mocked(statsApi.getWeeklyLeaderboard).mock
+      .calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "This Week" }));
+    await waitFor(() =>
+      expect(statsApi.getWeeklyLeaderboard).toHaveBeenCalledTimes(
+        weeklyCallsBefore + 1,
+      ),
+    );
   });
 });

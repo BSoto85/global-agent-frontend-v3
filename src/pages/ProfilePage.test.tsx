@@ -32,6 +32,7 @@ vi.mock("@/api/stats", () => ({
     getLeaderboard: vi.fn(),
     getByUserId: vi.fn(),
     update: vi.fn(),
+    getStreak: vi.fn(),
   },
 }));
 vi.mock("@/components/ProgressReport", () => ({
@@ -140,6 +141,10 @@ describe("ProfilePage", () => {
     vi.mocked(auth.signOut).mockReset();
     vi.mocked(toast.success).mockReset();
     vi.mocked(toast.error).mockReset();
+    vi.mocked(statsApi.getStreak).mockResolvedValue({
+      currentStreak: 0,
+      bestStreak: 0,
+    });
   });
 
   it("stays in the loading state without a user or token", () => {
@@ -318,5 +323,75 @@ describe("ProfilePage", () => {
       screen.getByRole("button", { name: "Open New Investigation" }),
     );
     expect(mockNavigate).toHaveBeenCalledWith("/countries");
+  });
+
+  it("shows the detective streak returned by the API", async () => {
+    vi.mocked(profileApi.getByUid).mockResolvedValue({
+      id: 7,
+      uid: "u1",
+      email: "ada@example.com",
+      firstName: "Ada",
+      lastName: "Lovelace",
+      dob: null,
+      photo: null,
+      createdAt: "2024-01-01",
+    });
+    vi.mocked(statsApi.getByUserId).mockResolvedValue({
+      id: 3,
+      xp: 100,
+      gamesPlayed: 1,
+      questionsCorrect: 4,
+      questionsWrong: 0,
+      userId: 7,
+    });
+    vi.mocked(statsApi.getStreak).mockResolvedValue({
+      currentStreak: 3,
+      bestStreak: 5,
+    });
+
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText("🔥 Detective streak: 3 days (best: 5)"),
+    ).toBeInTheDocument();
+  });
+
+  it("uses singular wording for a one-day streak", async () => {
+    vi.mocked(profileApi.getByUid).mockResolvedValue({
+      id: 7,
+      uid: "u1",
+      email: "ada@example.com",
+      firstName: "Ada",
+      lastName: "Lovelace",
+      dob: null,
+      photo: null,
+      createdAt: "2024-01-01",
+    });
+    vi.mocked(statsApi.getByUserId).mockResolvedValue({
+      id: 3,
+      xp: 100,
+      gamesPlayed: 1,
+      questionsCorrect: 4,
+      questionsWrong: 0,
+      userId: 7,
+    });
+    vi.mocked(statsApi.getStreak).mockResolvedValue({
+      currentStreak: 1,
+      bestStreak: 1,
+    });
+
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText("🔥 Detective streak: 1 day (best: 1)"),
+    ).toBeInTheDocument();
   });
 });

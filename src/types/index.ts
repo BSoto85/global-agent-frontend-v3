@@ -87,3 +87,22 @@ export interface UpdateProfileRequest {
   dob?: string;
   photo?: string;
 }
+
+export interface CompleteRequest {
+  articleId: number;
+  score: number;
+  totalQuestions: number;
+}
+
+export interface CompletionResult {
+  xpAwarded: number;
+  practice: boolean;
+  currentStreak: number;
+  bestStreak: number;
+  stats: Stats;
+}
+
+export interface Streak {
+  currentStreak: number;
+  bestStreak: number;
+}

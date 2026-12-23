@@ -127,4 +127,33 @@ describe("api modules delegate to the client", () => {
 
     expect(mockPut).toHaveBeenCalledWith("/api/stats/7", payload, "tok");
   });
+
+  it("statsApi.complete posts the case completion", async () => {
+    mockPost.mockResolvedValue({ xpAwarded: 125 });
+    const payload = { articleId: 7, score: 4, totalQuestions: 4 };
+
+    await statsApi.complete(payload as never, "tok");
+
+    expect(mockPost).toHaveBeenCalledWith(
+      "/api/stats/complete",
+      payload,
+      "tok",
+    );
+  });
+
+  it("statsApi.getWeeklyLeaderboard gets the public weekly board", async () => {
+    mockGet.mockResolvedValue([]);
+
+    await statsApi.getWeeklyLeaderboard();
+
+    expect(mockGet).toHaveBeenCalledWith("/api/stats/leaderboard/weekly");
+  });
+
+  it("statsApi.getStreak gets the streak with a token", async () => {
+    mockGet.mockResolvedValue({ currentStreak: 3, bestStreak: 5 });
+
+    await statsApi.getStreak("tok");
+
+    expect(mockGet).toHaveBeenCalledWith("/api/stats/streak", "tok");
+  });
 });

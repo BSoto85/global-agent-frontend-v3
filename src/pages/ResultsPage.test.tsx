@@ -4,7 +4,7 @@ import { MemoryRouter, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useUserProfile } from "@/context/UserProfileContext";
 import { statsApi } from "@/api/stats";
-import type { Stats, User } from "@/types";
+import type { Stats, User, CompletionResult } from "@/types";
 import ResultsPage from "./ResultsPage";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: vi.fn() }));
@@ -14,6 +14,7 @@ vi.mock("@/api/stats", () => ({
     getLeaderboard: vi.fn(),
     getByUserId: vi.fn(),
     update: vi.fn(),
+    complete: vi.fn(),
   },
 }));
 vi.mock("@/components/ProgressReport", () => ({
@@ -34,6 +35,18 @@ const baseStats: Stats = {
   questionsWrong: 1,
   userId: 7,
 };
+
+const completionFor = (
+  xpAwarded: number,
+  practice = false,
+  currentStreak = 1,
+): CompletionResult => ({
+  xpAwarded,
+  practice,
+  currentStreak,
+  bestStreak: Math.max(currentStreak, 1),
+  stats: { ...baseStats, xp: baseStats.xp + xpAwarded },
+});
 
 const userProfile: User = {
   id: 7,
@@ -66,6 +79,7 @@ function renderPage(state?: { score?: number; totalQuestions?: number }) {
 
 describe("ResultsPage", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     mockSetUserStats.mockClear();
     profileState.userProfile = null;
     profileState.userStats = null;
@@ -82,18 +96,19 @@ describe("ResultsPage", () => {
       setUserStats: mockSetUserStats,
     }));
     vi.mocked(statsApi.getByUserId).mockResolvedValue(baseStats);
-    vi.mocked(statsApi.update).mockResolvedValue(baseStats);
+    vi.mocked(statsApi.complete).mockResolvedValue(completionFor(0));
   });
 
   it("shows the loading state when there is nothing to display", () => {
     renderPage({});
     expect(screen.getByText("Loading...")).toBeInTheDocument();
     expect(statsApi.getByUserId).not.toHaveBeenCalled();
-    expect(statsApi.update).not.toHaveBeenCalled();
+    expect(statsApi.complete).not.toHaveBeenCalled();
   });
 
-  it("renders the failing message for a zero score without updating stats", async () => {
+  it("renders the failing message and records a zero-score completion", async () => {
     profileState.userStats = baseStats;
+    profileState.userProfile = userProfile;
     renderPage();
 
     expect(
@@ -106,7 +121,10 @@ describe("ResultsPage", () => {
       "Total XP Earned: 0",
     );
     expect(statsApi.getByUserId).not.toHaveBeenCalled();
-    expect(statsApi.update).not.toHaveBeenCalled();
+    expect(statsApi.complete).toHaveBeenCalledWith(
+      { articleId: 7, score: 0, totalQuestions: 0 },
+      "tok",
+    );
     expect(
       screen.getByRole("link", { name: "New Game" }),
     ).toHaveAttribute("href", "/countries");
@@ -125,7 +143,7 @@ describe("ResultsPage", () => {
     expect(screen.getByText(/Total XP Earned:/)).toHaveTextContent(
       "Total XP Earned: 50",
     );
-    expect(statsApi.update).not.toHaveBeenCalled();
+    expect(statsApi.complete).not.toHaveBeenCalled();
   });
 
   it("skips the stats update when the token is missing", async () => {
@@ -141,12 +159,13 @@ describe("ResultsPage", () => {
     expect(
       await screen.findByText("You got 3 out of 4 questions!"),
     ).toBeInTheDocument();
-    expect(statsApi.update).not.toHaveBeenCalled();
+    expect(statsApi.complete).not.toHaveBeenCalled();
   });
 
   it("updates stats for a perfect score and shows the bonus branch", async () => {
     profileState.userStats = baseStats;
     profileState.userProfile = userProfile;
+    vi.mocked(statsApi.complete).mockResolvedValue(completionFor(125));
     renderPage({ score: 4, totalQuestions: 4 });
 
     expect(
@@ -158,9 +177,8 @@ describe("ResultsPage", () => {
       "Total XP Earned: 125",
     );
 
-    expect(statsApi.update).toHaveBeenCalledWith(
-      7,
-      { xp: 125, gamesPlayed: 1, questionsCorrect: 4, questionsWrong: 0 },
+    expect(statsApi.complete).toHaveBeenCalledWith(
+      { articleId: 7, score: 4, totalQuestions: 4 },
       "tok",
     );
     expect(mockSetUserStats).toHaveBeenCalled();
@@ -169,6 +187,7 @@ describe("ResultsPage", () => {
 
   it("fetches missing stats and applies a one-correct update", async () => {
     profileState.userProfile = userProfile;
+    vi.mocked(statsApi.complete).mockResolvedValue(completionFor(25));
     renderPage({ score: 1, totalQuestions: 4 });
 
     expect(
@@ -176,10 +195,44 @@ describe("ResultsPage", () => {
     ).toBeInTheDocument();
     expect(statsApi.getByUserId).toHaveBeenCalledWith(7, "tok");
     expect(mockSetUserStats).toHaveBeenCalled();
-    expect(statsApi.update).toHaveBeenCalledWith(
-      7,
-      { xp: 25, gamesPlayed: 1, questionsCorrect: 1, questionsWrong: 3 },
+    expect(statsApi.complete).toHaveBeenCalledWith(
+      { articleId: 7, score: 1, totalQuestions: 4 },
       "tok",
     );
+  });
+
+  it("shows a practice banner and no bonus on replays", async () => {
+    profileState.userStats = baseStats;
+    profileState.userProfile = userProfile;
+    vi.mocked(statsApi.complete).mockResolvedValue(completionFor(0, true));
+    renderPage({ score: 4, totalQuestions: 4 });
+
+    expect(await screen.findByText(/Practice replay/)).toBeInTheDocument();
+    expect(screen.queryByText(/Bonus XP/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Total XP Earned:/)).toHaveTextContent(
+      "Total XP Earned: 0",
+    );
+  });
+
+  it("celebrates a multi-day streak after a recorded completion", async () => {
+    profileState.userStats = baseStats;
+    profileState.userProfile = userProfile;
+    vi.mocked(statsApi.complete).mockResolvedValue(completionFor(50, false, 3));
+    renderPage({ score: 2, totalQuestions: 4 });
+
+    expect(
+      await screen.findByText("🔥 3-day case streak!"),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the results visible when recording the completion fails", async () => {
+    profileState.userStats = baseStats;
+    profileState.userProfile = userProfile;
+    vi.mocked(statsApi.complete).mockRejectedValue(new Error("network"));
+    renderPage({ score: 2, totalQuestions: 4 });
+
+    expect(
+      await screen.findByText("You got 2 out of 4 questions!"),
+    ).toBeInTheDocument();
   });
 });

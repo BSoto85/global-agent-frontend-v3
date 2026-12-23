@@ -3,6 +3,7 @@ import { Link, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useUserProfile } from "@/context/UserProfileContext";
 import { statsApi } from "@/api/stats";
+import type { CompletionResult } from "@/types";
 import ProgressReport from "@/components/ProgressReport";
 import type { Stats } from "@/types";
 
@@ -13,6 +14,7 @@ export default function ResultsPage() {
   const { userProfile, userStats, setUserStats } = useUserProfile();
   const [stats, setStats] = useState<Stats | null>(null);
   const [hasUpdated, setHasUpdated] = useState(false);
+  const [completion, setCompletion] = useState<CompletionResult | null>(null);
 
   const score = (location.state as any)?.score || 0;
   const totalQuestions = (location.state as any)?.totalQuestions || 0;
@@ -32,13 +34,17 @@ export default function ResultsPage() {
   }
 
   useEffect(() => {
-    if (!stats || hasUpdated || score === 0 || !userProfile || !token) return;
-    const xpEarned = calculateXPEarned();
-    const updated = { ...stats, xp: stats.xp + xpEarned, gamesPlayed: stats.gamesPlayed + 1, questionsCorrect: stats.questionsCorrect + score, questionsWrong: stats.questionsWrong + (totalQuestions - score) };
-    setStats(updated);
-    statsApi.update(userProfile.id, { xp: xpEarned, gamesPlayed: 1, questionsCorrect: score, questionsWrong: totalQuestions - score }, token).then(setUserStats);
-    setHasUpdated(true);
-  }, [stats, hasUpdated, score, totalQuestions, userProfile, token]);
+    if (!stats || hasUpdated || !userProfile || !token) return;
+    statsApi
+      .complete({ articleId: Number(caseFileId), score, totalQuestions }, token)
+      .then((result) => {
+        setCompletion(result);
+        setStats(result.stats);
+        setUserStats(result.stats);
+      })
+      .catch(() => undefined)
+      .finally(() => setHasUpdated(true));
+  }, [stats, hasUpdated, score, totalQuestions, userProfile, token, caseFileId]);
 
   if (!stats) return <div className="text-navy min-h-[60vh] flex items-center justify-center text-2xl">Loading...</div>;
 
@@ -101,12 +107,25 @@ export default function ResultsPage() {
               ))}
             </div>
             <p className="text-teal-light">Great detective work!</p>
-            <p className="text-gold font-bold">Bonus XP: {calculateXPEarned() - score * 25}</p>
+            {!completion?.practice && (
+              <p className="text-gold font-bold">Bonus XP: {calculateXPEarned() - score * 25}</p>
+            )}
           </>
         )}
 
+        {completion?.practice && (
+          <p className="text-teal-light mt-2">
+            Practice replay — you already earned XP for this case!
+          </p>
+        )}
+        {completion && !completion.practice && completion.currentStreak > 1 && (
+          <p className="text-gold font-bold mt-2">
+            🔥 {completion.currentStreak}-day case streak!
+          </p>
+        )}
+
         <p className="text-white font-marcellus mt-4">
-          Total XP Earned: <span className="text-gold">{calculateXPEarned()}</span>
+          Total XP Earned: <span className="text-gold">{completion ? completion.xpAwarded : calculateXPEarned()}</span>
         </p>
 
         <div className="mt-6">

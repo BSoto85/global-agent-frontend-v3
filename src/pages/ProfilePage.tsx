@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useUserProfile } from "@/context/UserProfileContext";
 import { profileApi } from "@/api/profile";
 import { statsApi } from "@/api/stats";
+import type { Streak } from "@/types";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPen, faCircleQuestion, faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import ProgressReport from "@/components/ProgressReport";
@@ -20,6 +21,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [streak, setStreak] = useState<Streak | null>(null);
 
   useEffect(() => {
     if (!user || !token) return;
@@ -45,6 +47,11 @@ export default function ProfilePage() {
 
     fetchProfileAndStats();
   }, [user, token, navigate]);
+
+  useEffect(() => {
+    if (!user || !token) return;
+    statsApi.getStreak(token).then(setStreak).catch(() => setStreak(null));
+  }, [user, token]);
 
   async function handleLogout() {
     try {
@@ -106,6 +113,12 @@ export default function ProfilePage() {
           <p className="text-navy text-sm">DOB: {formatDate(userProfile.dob)}</p>
         </div>
       </div>
+
+      {streak && streak.currentStreak > 0 && (
+        <p className="text-center text-gold font-marcellus mb-4">
+          🔥 Detective streak: {streak.currentStreak} day{streak.currentStreak === 1 ? "" : "s"} (best: {streak.bestStreak})
+        </p>
+      )}
 
       <ProgressReport currentStats={userStats} />
 

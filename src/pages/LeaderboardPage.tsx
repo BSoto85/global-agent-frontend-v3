@@ -9,13 +9,18 @@ export default function LeaderboardPage() {
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
   const [usersXP, setUsersXP] = useState<LeaderboardEntry[]>([]);
+  const [board, setBoard] = useState<"week" | "all">("week");
   const navigate = useNavigate();
 
   useEffect(() => {
-    statsApi.getLeaderboard().then((data) => {
+    const fetchBoard =
+      board === "week"
+        ? statsApi.getWeeklyLeaderboard()
+        : statsApi.getLeaderboard();
+    fetchBoard.then((data) => {
       setUsersXP([...data].sort((a, b) => b.xp - a.xp));
     });
-  }, []);
+  }, [board]);
 
   const myIndex = userProfile
     ? usersXP.findIndex((u) => u.userId === userProfile.id)
@@ -39,6 +44,25 @@ export default function LeaderboardPage() {
       <h1 className="text-3xl font-marcellus text-gold text-center mb-6">
         LEADERBOARD
       </h1>
+
+      <div className="flex justify-center gap-3 mb-6">
+        <button
+          onClick={() => setBoard("week")}
+          className={`px-4 py-1 rounded-lg font-marcellus ${
+            board === "week" ? "bg-gold text-navy" : "bg-teal/30 text-teal-light"
+          }`}
+        >
+          This Week
+        </button>
+        <button
+          onClick={() => setBoard("all")}
+          className={`px-4 py-1 rounded-lg font-marcellus ${
+            board === "all" ? "bg-gold text-navy" : "bg-teal/30 text-teal-light"
+          }`}
+        >
+          All Time
+        </button>
+      </div>
 
       <div className="overflow-x-auto">
         <table className="w-full">
