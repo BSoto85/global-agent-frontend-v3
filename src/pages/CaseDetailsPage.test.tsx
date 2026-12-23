@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useUserProfile } from "@/context/UserProfileContext";
+import { profileApi } from "@/api/profile";
 import { caseFilesApi } from "@/api/caseFiles";
-import type { CaseFile } from "@/types";
+import type { CaseFile, User } from "@/types";
 import CaseDetailsPage from "./CaseDetailsPage";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: vi.fn() }));
+vi.mock("@/context/UserProfileContext", () => ({ useUserProfile: vi.fn() }));
+vi.mock("@/api/profile", () => ({ profileApi: { getByUid: vi.fn() } }));
 vi.mock("@/api/caseFiles", () => ({
   caseFilesApi: { getByCountry: vi.fn() },
 }));
@@ -51,12 +55,30 @@ function renderPage(params: { countryId?: string; caseFileId?: string }) {
 }
 
 describe("CaseDetailsPage", () => {
+  const adultProfile: User = {
+    id: 7,
+    uid: "u1",
+    email: "ada@example.com",
+    firstName: "Ada",
+    lastName: "Lovelace",
+    dob: "1991-01-01",
+    photo: null,
+    createdAt: "2024-01-01",
+  };
+
   beforeEach(() => {
     vi.mocked(useAuth).mockReturnValue({
       user: null,
       token: "tok",
       loading: false,
     });
+    vi.mocked(useUserProfile).mockReturnValue({
+      userProfile: null,
+      userStats: null,
+      setUserProfile: vi.fn(),
+      setUserStats: vi.fn(),
+    });
+    vi.mocked(profileApi.getByUid).mockResolvedValue(adultProfile);
   });
 
   it("stays loading and skips the fetch without a countryId", () => {
@@ -94,9 +116,15 @@ describe("CaseDetailsPage", () => {
 
   it("shows the older summary for adult users and supports toggling and the modal", async () => {
     vi.mocked(useAuth).mockReturnValue({
-      user: { uid: "u1", dob: "1991-01-01" },
+      user: { uid: "u1" },
       token: "tok",
       loading: false,
+    });
+    vi.mocked(useUserProfile).mockReturnValue({
+      userProfile: adultProfile,
+      userStats: null,
+      setUserProfile: vi.fn(),
+      setUserStats: vi.fn(),
     });
     vi.mocked(caseFilesApi.getByCountry).mockResolvedValue([
       makeCaseFile({
@@ -241,5 +269,45 @@ describe("CaseDetailsPage", () => {
 
     fireEvent.error(img);
     expect(img).toHaveAttribute("src", FOLDER_IMAGE);
+  });
+
+  it("fetches the profile when the context has none", async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      user: { uid: "u1" },
+      token: "tok",
+      loading: false,
+    });
+    const setProfile = vi.fn();
+    vi.mocked(useUserProfile).mockReturnValue({
+      userProfile: null,
+      userStats: null,
+      setUserProfile: setProfile,
+      setUserStats: vi.fn(),
+    });
+    vi.mocked(caseFilesApi.getByCountry).mockResolvedValue([
+      makeCaseFile({ summaryYoung: "", summaryOld: "" }),
+    ]);
+
+    renderPage({ countryId: "1", caseFileId: "2" });
+
+    expect(await screen.findByRole("heading", { name: "Big News" })).toBeInTheDocument();
+    expect(profileApi.getByUid).toHaveBeenCalledWith("u1", "tok");
+    expect(setProfile).toHaveBeenCalledWith(adultProfile);
+  });
+
+  it("still shows the case when the profile fetch fails", async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      user: { uid: "u1" },
+      token: "tok",
+      loading: false,
+    });
+    vi.mocked(profileApi.getByUid).mockRejectedValue(new Error("offline"));
+    vi.mocked(caseFilesApi.getByCountry).mockResolvedValue([
+      makeCaseFile({ summaryYoung: "", summaryOld: "" }),
+    ]);
+
+    renderPage({ countryId: "1", caseFileId: "2" });
+
+    expect(await screen.findByRole("heading", { name: "Big News" })).toBeInTheDocument();
   });
 });

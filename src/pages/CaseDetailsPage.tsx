@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useUserProfile } from "@/context/UserProfileContext";
 import { caseFilesApi } from "@/api/caseFiles";
+import { profileApi } from "@/api/profile";
 import { calculateAge } from "@/utils/helpers";
 import type { CaseFile } from "@/types";
 import AlertModal from "@/components/AlertModal";
@@ -21,13 +23,21 @@ function isValidImageUrl(url: string | null | undefined): boolean {
 
 export default function CaseDetailsPage() {
   const { countryId, caseFileId } = useParams<{ countryId: string; caseFileId: string }>();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const { userProfile, setUserProfile } = useUserProfile();
   const [caseFile, setCaseFile] = useState<CaseFile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showFullCase, setShowFullCase] = useState(false);
   const [imgSrc, setImgSrc] = useState<string>("");
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
-  const [userAge, setUserAge] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user || !token || userProfile) return;
+    profileApi
+      .getByUid(user.uid, token)
+      .then(setUserProfile)
+      .catch(() => undefined);
+  }, [user, token, userProfile, setUserProfile]);
 
   useEffect(() => {
     if (!countryId || !caseFileId) return;
@@ -37,15 +47,16 @@ export default function CaseDetailsPage() {
       if (found) {
         setCaseFile(found);
         setImgSrc(isValidImageUrl(found.photoUrl) ? found.photoUrl : FOLDER_IMAGE);
-        if (user?.dob) setUserAge(calculateAge(user.dob));
       } else {
         setError("Case file not found");
       }
     }).catch((err) => setError(err.message));
-  }, [countryId, caseFileId, user]);
+  }, [countryId, caseFileId]);
 
   if (error) return <div className="text-red-400 text-center py-12">Error: {error}</div>;
   if (!caseFile) return <div className="text-white min-h-[60vh] flex items-center justify-center text-2xl font-marcellus">Loading...</div>;
+
+  const userAge = userProfile?.dob ? calculateAge(userProfile.dob) : null;
 
   let parsedYoung: SummaryData = { younger_summary: [], older_summary: [] };
   let parsedOld: SummaryData = { younger_summary: [], older_summary: [] };
